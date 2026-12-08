@@ -1,0 +1,7 @@
+# Runtime dependencies for the FormLens AI backend.
+# Versions are pinned for reproducible demos.
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+google-genai==3.7.0
