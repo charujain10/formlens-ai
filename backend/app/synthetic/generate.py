@@ -961,6 +961,25 @@ def generate_dataset(
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 event_rows,
             )
+            # Materialize read-only analysis views into indexed tables so
+            # queries stay sub-100ms even on low-CPU hosting (e.g. Render Free).
+            a_conn.executescript(
+                """
+                CREATE TABLE _mv_field_instances AS SELECT * FROM v_field_instances;
+                CREATE TABLE _mv_submissions AS SELECT * FROM v_submissions;
+                DROP VIEW v_field_instances;
+                DROP VIEW v_submissions;
+                ALTER TABLE _mv_submissions RENAME TO v_submissions;
+                ALTER TABLE _mv_field_instances RENAME TO v_field_instances;
+                CREATE INDEX ix_vsub_form_cust ON v_submissions(form_code, customer_id, started_at);
+                CREATE INDEX ix_vsub_version   ON v_submissions(form_version_id, status);
+                CREATE INDEX ix_vfi_form_field ON v_field_instances(form_code, field_key);
+                CREATE INDEX ix_vfi_cust_form  ON v_field_instances(customer_id, form_code);
+                CREATE INDEX ix_vfi_ver_start  ON v_field_instances(form_version_id, started_at);
+                CREATE INDEX ix_vfi_sub        ON v_field_instances(submission_id);
+                ANALYZE;
+                """
+            )
     finally:
         a_conn.close()
 
